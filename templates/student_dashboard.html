@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}My Dashboard — KRMU SPMS{% endblock %}
+
+{% block content %}
+<div class="page-hdr">
+  <div class="breadcrumb">KRMU SPMS <span>/ Student Dashboard</span></div>
+  <h1>My Academic Dashboard</h1>
+  <p>Welcome, {{ stu.name }} — {{ stu.course }} · {{ stu.class_name }}</p>
+</div>
+
+<!-- KPI ROW -->
+<div class="kpi-grid">
+  <div class="kpi navy">
+    <div class="kpi-stripe"></div>
+    <div class="kpi-icon">📚</div>
+    <div class="kpi-val">{{ marks|length }}</div>
+    <div class="kpi-lbl">Subjects</div>
+  </div>
+  <div class="kpi {{ 'safe' if status=='Safe' else ('avg' if status=='Average' else 'risk') }}">
+    <div class="kpi-stripe"></div>
+    <div class="kpi-icon">{{ '✅' if status=='Safe' else ('⚡' if status=='Average' else '⚠️') }}</div>
+    <div class="kpi-val">{{ avg }}%</div>
+    <div class="kpi-lbl">My Average</div>
+  </div>
+  <div class="kpi gold">
+    <div class="kpi-stripe"></div>
+    <div class="kpi-icon">🏆</div>
+    <div class="kpi-val">{{ total }}</div>
+    <div class="kpi-lbl">Total Marks</div>
+  </div>
+  <div class="kpi {{ 'safe' if status=='Safe' else ('avg' if status=='Average' else 'risk') }}">
+    <div class="kpi-stripe"></div>
+    <div class="kpi-icon">🎯</div>
+    <div class="kpi-val" style="font-size:1.1rem">{{ status }}</div>
+    <div class="kpi-lbl">Performance Status</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 320px;gap:1.5rem">
+  <!-- MARKS SECTION -->
+  <div>
+    <div class="sec-title">Subject-wise Performance</div>
+    <div class="marks-grid">
+      {% for m in marks %}
+      {% set s = 'safe' if m.marks>=80 else ('average' if m.marks>=40 else 'at-risk') %}
+      <div class="mark-card">
+        <div class="mark-info">
+          <h4>{{ m.subject }}</h4>
+          <span>{{ 'Excellent' if m.marks>=80 else ('Needs Work' if m.marks<40 else 'Satisfactory') }}</span>
+          <div class="prog-wrap" style="margin-top:8px">
+            <div class="prog {{ s }}" style="width:{{ m.marks }}%"></div>
+          </div>
+        </div>
+        <div class="mark-score" style="color:{{ 'var(--safe)' if m.marks>=80 else ('var(--average)' if m.marks>=40 else 'var(--risk)') }}">
+          {{ m.marks|int }}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div style="display:flex;flex-direction:column;gap:1.5rem">
+    <!-- RADAR CHART -->
+    <div class="chart-card">
+      <div class="chart-title">Performance Radar</div>
+      <div class="chart-wrap sm"><canvas id="radarChart"></canvas></div>
+    </div>
+
+    <!-- PROFILE QUICK VIEW -->
+    <div class="table-card">
+      <div class="table-hdr"><h3>My Profile</h3></div>
+      <div style="padding:0">
+        {% for lbl,val in [('Roll No',stu.roll_number),('Course',stu.course),('Class',stu.class_name),('Mobile',stu.mobile_number),('D.O.B',stu.dob)] %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:.8rem 1.2rem;border-bottom:1px solid var(--border)">
+          <span style="font-size:.72rem;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.06em">{{ lbl }}</span>
+          <span style="font-size:.87rem;font-weight:600;color:var(--text)">{{ val }}</span>
+        </div>
+        {% endfor %}
+        <div style="padding:1rem 1.2rem">
+          <a href="{{ url_for('student_profile',sid=stu.id) }}" class="btn btn-navy btn-sm" style="width:100%;justify-content:center">View Full Profile</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const subjects = {{ marks|map(attribute='subject')|list|tojson }};
+const markVals  = {{ marks|map(attribute='marks')|list|tojson }};
+
+new Chart(document.getElementById('radarChart'),{
+  type:'radar',
+  data:{
+    labels:subjects,
+    datasets:[{
+      label:'Your Marks',data:markVals,
+      backgroundColor:'rgba(192,21,43,.12)',
+      borderColor:'#c0152b',pointBackgroundColor:'#f5a623',
+      pointBorderColor:'#fff',pointRadius:5,borderWidth:2
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    scales:{r:{min:0,max:100,ticks:{stepSize:25,font:{size:9}},
+      grid:{color:'rgba(0,0,0,0.05)'},
+      pointLabels:{font:{size:9},color:'#4a5878'}}},
+    plugins:{legend:{display:false}}
+  }
+});
+</script>
+{% endblock %}

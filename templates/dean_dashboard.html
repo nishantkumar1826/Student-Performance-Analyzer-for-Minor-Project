@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+{% block title %}Dean Dashboard — KRMU SPMS{% endblock %}
+
+{% block content %}
+<div class="page-hdr">
+  <div class="breadcrumb">KRMU SPMS <span>/ Dean Analytics</span></div>
+  <h1>Institutional Analytics Dashboard</h1>
+  <p>Complete performance intelligence across all classes and departments</p>
+</div>
+
+<!-- KPI ROW -->
+<div class="kpi-grid">
+  <div class="kpi navy"><div class="kpi-stripe"></div><div class="kpi-icon">🏛</div><div class="kpi-val">{{ total }}</div><div class="kpi-lbl">Total Students</div></div>
+  <div class="kpi red"><div class="kpi-stripe"></div><div class="kpi-icon">📊</div><div class="kpi-val">{{ overall_avg }}%</div><div class="kpi-lbl">Institution Avg</div></div>
+  <div class="kpi safe"><div class="kpi-stripe"></div><div class="kpi-icon">✅</div><div class="kpi-val">{{ safe }}</div><div class="kpi-lbl">Safe (≥80%)</div></div>
+  <div class="kpi avg"><div class="kpi-stripe"></div><div class="kpi-icon">⚡</div><div class="kpi-val">{{ avg_count }}</div><div class="kpi-lbl">Average (40–79%)</div></div>
+  <div class="kpi risk"><div class="kpi-stripe"></div><div class="kpi-icon">⚠️</div><div class="kpi-val">{{ risk }}</div><div class="kpi-lbl">At Risk (&lt;40%)</div></div>
+</div>
+
+<!-- FILTERS -->
+<form method="GET" class="filters-bar">
+  <div class="fg">
+    <label>Class</label>
+    <select name="class_filter">
+      <option value="">All Classes</option>
+      {% for c in all_classes %}
+      <option value="{{ c.class_name }}" {{ 'selected' if cls_f==c.class_name }}>{{ c.class_name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="fg">
+    <label>Faculty</label>
+    <select name="faculty_filter">
+      <option value="">All Faculty</option>
+      {% for f in all_faculties %}
+      <option value="{{ f.id }}" {{ 'selected' if fac_f==f.id|string }}>{{ f.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="fg">
+    <label>Performance</label>
+    <select name="perf_filter">
+      <option value="">All</option>
+      <option value="Safe"    {{ 'selected' if perf_f=='Safe' }}>✅ Safe</option>
+      <option value="Average" {{ 'selected' if perf_f=='Average' }}>⚡ Average</option>
+      <option value="At Risk" {{ 'selected' if perf_f=='At Risk' }}>⚠️ At Risk</option>
+    </select>
+  </div>
+  <div style="align-self:flex-end;display:flex;gap:.5rem">
+    <button type="submit" class="btn btn-primary">Apply Filters</button>
+    <a href="{{ url_for('dean_dashboard') }}" class="btn btn-outline">Reset</a>
+  </div>
+</form>
+
+<!-- ROW 1: BAR + PIE -->
+<div class="charts-row">
+  <div class="chart-card">
+    <div class="chart-title">
+      Class-wise Average Performance
+      <span style="font-size:.72rem;color:var(--gray);font-family:'Nunito',sans-serif;font-weight:500">Comparative Analysis</span>
+    </div>
+    <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">Risk Distribution</div>
+    <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+  </div>
+</div>
+
+<!-- ROW 2: LINE CHART -->
+<div class="chart-card" style="margin-bottom:1.5rem">
+  <div class="chart-title">
+    Performance Trend — Class Comparison
+    <span style="font-size:.72rem;color:var(--gray);font-family:'Nunito',sans-serif;font-weight:500">Average scores per class (line view)</span>
+  </div>
+  <div class="chart-wrap" style="height:220px"><canvas id="lineChart"></canvas></div>
+</div>
+
+<!-- CLASS SUMMARY CARDS -->
+<div class="sec-title" style="margin-bottom:1rem">Class Performance Summary</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem;margin-bottom:2rem">
+  {% for cp in class_perf %}
+  {% set cavg = (cp.avg_marks or 0)|round(1) %}
+  <div class="kpi {{ 'safe' if cavg>=80 else ('avg' if cavg>=40 else 'risk') }}" style="flex-direction:row;align-items:center;gap:1rem">
+    <div class="kpi-stripe"></div>
+    <div class="kpi-icon" style="margin-bottom:0">🏫</div>
+    <div>
+      <div style="font-size:.82rem;font-weight:700;color:var(--navy)">{{ cp.class_name }}</div>
+      <div class="kpi-val" style="font-size:1.5rem">{{ cavg }}%</div>
+      <div class="kpi-lbl">{{ cp.cnt }} students</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- TOP & WEAK PANELS -->
+<div class="panels-row">
+  <!-- TOP PERFORMERS -->
+  <div class="panel" style="border-top:4px solid var(--navy)">
+    <div class="panel-hdr">
+      <h3>🏆 Top Performers</h3>
+      <span class="badge safe">Top 10</span>
+    </div>
+    {% for s in top10 %}
+    <a href="{{ url_for('student_profile',sid=s.id) }}" class="panel-row">
+      <div class="panel-rank {{ 'gold-r' if loop.index==1 else ('silver' if loop.index==2 else ('bronze' if loop.index==3 else '')) }}">
+        {{ loop.index }}
+      </div>
+      <div style="flex:1;margin-left:.75rem">
+        <div class="panel-name">{{ s.name }}</div>
+        <div class="panel-sub">{{ s.class_name }} · {{ s.roll_number }}</div>
+      </div>
+      <div class="panel-score" style="color:var(--safe)">{{ s.avg }}%</div>
+    </a>
+    {% else %}
+    <div class="empty"><div class="eicon">—</div><h3>No data.</h3></div>
+    {% endfor %}
+  </div>
+
+  <!-- WEAK PANEL -->
+  <div class="panel" style="border-top:4px solid var(--risk)">
+    <div class="panel-hdr">
+      <h3 style="color:var(--risk)">⚠ At-Risk Students</h3>
+      <span class="badge at-risk">{{ weak10|length }}{% if risk>10 %}+{% endif %}</span>
+    </div>
+    {% for s in weak10 %}
+    <a href="{{ url_for('student_profile',sid=s.id) }}" class="panel-row">
+      <div style="flex:1">
+        <div class="panel-name">{{ s.name }}</div>
+        <div class="panel-sub">{{ s.class_name }} · {{ s.roll_number }}</div>
+      </div>
+      <div class="panel-score" style="color:var(--risk)">{{ s.avg }}%</div>
+    </a>
+    {% else %}
+    <div class="empty"><div class="eicon">🎉</div><h3>No at-risk students!</h3></div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- FULL STUDENT TABLE -->
+<div class="table-card">
+  <div class="table-hdr">
+    <h3>All Students — Detailed View</h3>
+    <div style="display:flex;align-items:center;gap:.75rem">
+      {% if perf_f %}<span class="badge {{ 'safe' if perf_f=='Safe' else ('average' if perf_f=='Average' else 'at-risk') }}">{{ perf_f }}</span>{% endif %}
+      <span style="font-size:.78rem;color:var(--gray)">{{ students|length }} records</span>
+    </div>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Name</th><th>Roll No</th><th>Class</th><th>Father's Name</th><th>Mobile</th><th>Average</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td style="color:var(--gray);font-size:.8rem">{{ loop.index }}</td>
+          <td class="link-name"><a href="{{ url_for('student_profile',sid=s.id) }}">{{ s.name }}</a></td>
+          <td style="font-family:monospace;font-size:.78rem;color:var(--text-soft)">{{ s.roll_number }}</td>
+          <td><span class="cls-badge">{{ s.class_name }}</span></td>
+          <td style="font-size:.83rem;color:var(--text-soft)">{{ s.father_name }}</td>
+          <td style="font-size:.83rem;color:var(--text-soft)">{{ s.mobile_number }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px">
+              <strong style="min-width:40px;font-size:.95rem">{{ s.avg }}%</strong>
+              <div class="prog-wrap" style="flex:1;min-width:80px"><div class="prog {{ s.status_cls }}" style="width:{{ s.avg }}%"></div></div>
+            </div>
+          </td>
+          <td><span class="badge {{ s.status_cls }}">{{ s.status }}</span></td>
+          <td><a href="{{ url_for('student_profile',sid=s.id) }}" class="btn btn-primary btn-sm">Profile</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9"><div class="empty"><div class="eicon">🔍</div><h3>No students match selected filters.</h3></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const labels  = {{ class_perf|map(attribute='class_name')|list|tojson }};
+const avgs    = {{ class_perf|map(attribute='avg_marks')|list|tojson }};
+const COLORS  = ['#12275e','#c0152b','#d97706','#059669','#2c55c3'];
+
+// Bar chart
+new Chart(document.getElementById('barChart'),{
+  type:'bar',
+  data:{labels,datasets:[{label:'Avg Marks',data:avgs.map(v=>v?parseFloat(v).toFixed(1):0),
+    backgroundColor:COLORS,borderRadius:12,borderSkipped:false}]},
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    scales:{
+      y:{beginAtZero:true,max:100,grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{size:11}}},
+      x:{grid:{display:false},ticks:{font:{size:11}}}
+    },
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` Average: ${c.raw}%`}}}
+  }
+});
+
+// Pie chart
+new Chart(document.getElementById('pieChart'),{
+  type:'doughnut',
+  data:{labels:['Safe (≥80%)','Average (40–79%)','At Risk (<40%)'],
+    datasets:[{data:[{{ safe }},{{ avg_count }},{{ risk }}],
+      backgroundColor:['#059669','#d97706','#dc2626'],
+      hoverBackgroundColor:['#047857','#b45309','#991b1b'],
+      borderWidth:4,borderColor:'#fff'}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'58%',
+    plugins:{legend:{position:'bottom',labels:{font:{size:11},padding:14,usePointStyle:true}}}}
+});
+
+// Line chart
+new Chart(document.getElementById('lineChart'),{
+  type:'line',
+  data:{labels,datasets:[{
+    label:'Class Average',data:avgs.map(v=>v?parseFloat(v).toFixed(1):0),
+    borderColor:'#c0152b',backgroundColor:'rgba(192,21,43,.08)',
+    pointBackgroundColor:COLORS,pointBorderColor:'#fff',
+    pointRadius:7,pointBorderWidth:2,
+    fill:true,tension:.4,borderWidth:3
+  }]},
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    scales:{
+      y:{beginAtZero:true,max:100,grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{size:11}}},
+      x:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{size:11}}}
+    },
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` Avg: ${c.raw}%`}}}
+  }
+});
+</script>
+{% endblock %}

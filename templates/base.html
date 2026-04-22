@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>{% block title %}SPMS — K.R. Mangalam University{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+<!-- ═══ NAVBAR ═══ -->
+<nav class="navbar">
+  <a href="{{ url_for('index') }}" class="brand">
+    <div class="brand-logo">
+      {% if logo_exists %}
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="KRMU">
+      {% else %}
+        KR
+      {% endif %}
+    </div>
+    <div class="brand-text">
+      <span class="uni">K.R. Mangalam University</span>
+      <span class="tagline">Student Performance Management System</span>
+    </div>
+  </a>
+
+  <div class="nav-right">
+    {% if session.user_id %}
+    <div class="nav-user">
+      <div class="nav-avatar">{{ session.display_name[0] }}</div>
+      <div>
+        <div class="nav-name">{{ session.display_name }}</div>
+        <span class="role-chip {{ session.role }}">{{ session.role }}</span>
+      </div>
+    </div>
+    <a href="{{ url_for('logout') }}" class="btn-logout">
+      <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>
+      </svg>
+      Logout
+    </a>
+    {% endif %}
+  </div>
+</nav>
+
+<!-- ═══ LAYOUT ═══ -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  {% if session.user_id %}
+  <aside class="sidebar">
+    <div class="sidebar-label">Navigation</div>
+
+    {% if session.role == 'dean' %}
+      <a href="{{ url_for('dean_dashboard') }}" class="sidebar-link {{ 'active' if request.endpoint=='dean_dashboard' }}">
+        <span class="icon">🏛</span> Overview
+      </a>
+      <div class="sidebar-label" style="margin-top:.5rem">Analytics</div>
+      <a href="{{ url_for('dean_dashboard') }}?perf_filter=At+Risk" class="sidebar-link">
+        <span class="icon">⚠️</span> At-Risk Students
+      </a>
+      <a href="{{ url_for('dean_dashboard') }}?perf_filter=Safe" class="sidebar-link">
+        <span class="icon">✅</span> Top Performers
+      </a>
+
+    {% elif session.role == 'coordinator' %}
+      <a href="{{ url_for('coordinator_dashboard') }}" class="sidebar-link {{ 'active' if request.endpoint=='coordinator_dashboard' }}">
+        <span class="icon">📊</span> Overview
+      </a>
+
+    {% elif session.role == 'faculty' %}
+      <a href="{{ url_for('faculty_dashboard') }}" class="sidebar-link {{ 'active' if request.endpoint=='faculty_dashboard' }}">
+        <span class="icon">🎓</span> My Class
+      </a>
+      <a href="{{ url_for('faculty_dashboard') }}?perf=At+Risk" class="sidebar-link">
+        <span class="icon">⚠️</span> Weak Students
+      </a>
+
+    {% elif session.role == 'student' %}
+      <a href="{{ url_for('student_dashboard') }}" class="sidebar-link {{ 'active' if request.endpoint=='student_dashboard' }}">
+        <span class="icon">📚</span> My Dashboard
+      </a>
+    {% endif %}
+
+    <div class="sidebar-label" style="margin-top:auto;padding-top:1rem">Account</div>
+    <a href="{{ url_for('logout') }}" class="sidebar-link">
+      <span class="icon">🚪</span> Logout
+    </a>
+  </aside>
+  {% endif %}
+
+  <!-- MAIN -->
+  <main class="main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-wrap">
+          {% for cat,msg in messages %}
+            <div class="flash {{ cat }}">⚠ {{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

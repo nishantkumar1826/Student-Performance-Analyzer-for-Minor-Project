@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Coordinator Dashboard — KRMU SPMS{% endblock %}
+
+{% block content %}
+<div class="page-hdr">
+  <div class="breadcrumb">KRMU SPMS <span>/ Coordinator Dashboard</span></div>
+  <h1>Coordinator Overview</h1>
+  <p>Multi-class performance monitoring across all departments</p>
+</div>
+
+<!-- KPI -->
+<div class="kpi-grid">
+  <div class="kpi navy"><div class="kpi-stripe"></div><div class="kpi-icon">👨‍🎓</div><div class="kpi-val">{{ students|length }}</div><div class="kpi-lbl">Students Shown</div></div>
+  <div class="kpi safe"><div class="kpi-stripe"></div><div class="kpi-icon">✅</div><div class="kpi-val">{{ safe }}</div><div class="kpi-lbl">Safe</div></div>
+  <div class="kpi avg"><div class="kpi-stripe"></div><div class="kpi-icon">⚡</div><div class="kpi-val">{{ avg_count }}</div><div class="kpi-lbl">Average</div></div>
+  <div class="kpi risk"><div class="kpi-stripe"></div><div class="kpi-icon">⚠️</div><div class="kpi-val">{{ risk }}</div><div class="kpi-lbl">At Risk</div></div>
+</div>
+
+<!-- FILTERS -->
+<form method="GET" class="filters-bar">
+  <div class="fg">
+    <label>Class</label>
+    <select name="class_filter">
+      <option value="">All Classes</option>
+      {% for c in all_classes %}
+      <option value="{{ c.class_name }}" {{ 'selected' if cls_f==c.class_name }}>{{ c.class_name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="fg">
+    <label>Faculty</label>
+    <select name="faculty_filter">
+      <option value="">All Faculty</option>
+      {% for f in all_faculties %}
+      <option value="{{ f.id }}" {{ 'selected' if fac_f==f.id|string }}>{{ f.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="fg">
+    <label>Performance</label>
+    <select name="perf_filter">
+      <option value="">All</option>
+      <option value="Safe"    {{ 'selected' if perf_f=='Safe' }}>✅ Safe</option>
+      <option value="Average" {{ 'selected' if perf_f=='Average' }}>⚡ Average</option>
+      <option value="At Risk" {{ 'selected' if perf_f=='At Risk' }}>⚠️ At Risk</option>
+    </select>
+  </div>
+  <div style="align-self:flex-end;display:flex;gap:.5rem">
+    <button type="submit" class="btn btn-primary">Apply</button>
+    <a href="{{ url_for('coordinator_dashboard') }}" class="btn btn-outline">Reset</a>
+  </div>
+</form>
+
+<!-- CHARTS -->
+<div class="charts-row">
+  <div class="chart-card">
+    <div class="chart-title">Class-wise Average Performance
+      <span style="font-size:.72rem;color:var(--gray);font-family:'Nunito',sans-serif;font-weight:500">All Classes Compared</span>
+    </div>
+    <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">Risk Distribution</div>
+    <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+  </div>
+</div>
+
+<!-- TABLE -->
+<div class="table-card">
+  <div class="table-hdr">
+    <h3>Student Performance List</h3>
+    <span style="font-size:.78rem;color:var(--gray)">{{ students|length }} records</span>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Name</th><th>Roll No</th><th>Class</th><th>Course</th><th>Average</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td style="color:var(--gray);font-size:.8rem">{{ loop.index }}</td>
+          <td class="link-name"><a href="{{ url_for('student_profile',sid=s.id) }}">{{ s.name }}</a></td>
+          <td style="font-family:monospace;font-size:.78rem;color:var(--text-soft)">{{ s.roll_number }}</td>
+          <td><span class="cls-badge">{{ s.class_name }}</span></td>
+          <td style="font-size:.83rem;color:var(--text-soft)">{{ s.course }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px">
+              <strong style="min-width:38px">{{ s.avg }}</strong>
+              <div class="prog-wrap" style="flex:1;min-width:70px"><div class="prog {{ s.status_cls }}" style="width:{{ s.avg }}%"></div></div>
+            </div>
+          </td>
+          <td><span class="badge {{ s.status_cls }}">{{ s.status }}</span></td>
+          <td><a href="{{ url_for('student_profile',sid=s.id) }}" class="btn btn-outline btn-sm">View</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8"><div class="empty"><div class="eicon">🔍</div><h3>No students match the filters.</h3></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const classLabels = {{ class_perf|map(attribute='class_name')|list|tojson }};
+const classAvgs   = {{ class_perf|map(attribute='avg_marks')|list|tojson }};
+const COLORS = ['#12275e','#c0152b','#d97706','#059669','#2c55c3'];
+
+new Chart(document.getElementById('barChart'),{
+  type:'bar',
+  data:{
+    labels:classLabels,
+    datasets:[{label:'Avg Marks',data:classAvgs,
+      backgroundColor:COLORS,borderRadius:10,borderSkipped:false}]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    scales:{
+      y:{beginAtZero:true,max:100,grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{size:11}}},
+      x:{grid:{display:false},ticks:{font:{size:11}}}
+    },
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>` Avg: ${c.raw}%`}}}
+  }
+});
+
+new Chart(document.getElementById('pieChart'),{
+  type:'doughnut',
+  data:{labels:['Safe','Average','At Risk'],
+    datasets:[{data:[{{ safe }},{{ avg_count }},{{ risk }}],
+      backgroundColor:['#059669','#d97706','#dc2626'],borderWidth:3,borderColor:'#fff'}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
+    plugins:{legend:{position:'bottom',labels:{font:{size:11},padding:12,usePointStyle:true}}}}
+});
+</script>
+{% endblock %}

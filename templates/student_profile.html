@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}{{ stu.name }} — Profile · KRMU{% endblock %}
+
+{% block content %}
+<a href="javascript:history.back()" class="btn-back">← Back</a>
+
+<!-- HERO -->
+<div class="profile-hero">
+  <div class="hero-avatar">{{ stu.name[0] }}</div>
+  <div class="hero-info">
+    <h1>{{ stu.name }}</h1>
+    <p>{{ stu.course }} &nbsp;·&nbsp; {{ stu.class_name }}</p>
+    <div class="hero-meta">
+      <div class="hero-meta-item">
+        <div class="lbl">Roll Number</div>
+        <div class="val">{{ stu.roll_number }}</div>
+      </div>
+      <div class="hero-meta-item">
+        <div class="lbl">Date of Birth</div>
+        <div class="val">{{ stu.dob }}</div>
+      </div>
+      <div class="hero-meta-item">
+        <div class="lbl">Mobile</div>
+        <div class="val">{{ stu.mobile_number }}</div>
+      </div>
+      <div class="hero-meta-item">
+        <div class="lbl">Father's Name</div>
+        <div class="val">{{ stu.father_name }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="hero-stat">
+    <div class="big">{{ avg }}</div>
+    <div class="sub">Average Score</div>
+    <br>
+    <span class="status-pill {{ status_cls }}">
+      {{ '✅' if status=='Safe' else ('⚡' if status=='Average' else '⚠') }} {{ status }}
+    </span>
+  </div>
+</div>
+
+<!-- DETAILED INFO CARDS -->
+<div class="sec-title">Student Information</div>
+<div class="info-grid" style="margin-bottom:2rem">
+  {% set fields = [
+    ('👤 Full Name', stu.name),
+    ("👨 Father's Name", stu.father_name),
+    ("📧 Father's Email", stu.father_email),
+    ('📱 Mobile Number', stu.mobile_number),
+    ('🎂 Date of Birth', stu.dob),
+    ('🎓 Course', stu.course),
+    ('🏫 Class', stu.class_name),
+    ('🔢 Roll Number', stu.roll_number),
+  ] %}
+  {% for lbl,val in fields %}
+  <div class="info-card">
+    <div class="ilbl">{{ lbl }}</div>
+    <div class="ival">{{ val }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- ACADEMIC SUMMARY -->
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:1.5rem">
+
+  <!-- MARKS TABLE -->
+  <div>
+    <div class="sec-title">Academic Performance</div>
+    <div class="table-card">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Subject</th><th>Marks</th><th>Out of</th><th>Performance</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {% for m in marks %}
+            {% set sc = 'safe' if m.marks>=80 else ('average' if m.marks>=40 else 'at-risk') %}
+            {% set sl = 'Safe' if m.marks>=80 else ('Average' if m.marks>=40 else 'At Risk') %}
+            <tr>
+              <td style="color:var(--gray);font-size:.8rem">{{ loop.index }}</td>
+              <td style="font-weight:600">{{ m.subject }}</td>
+              <td style="font-size:1.1rem;font-weight:800;color:{{ 'var(--safe)' if m.marks>=80 else ('var(--average)' if m.marks>=40 else 'var(--risk)') }}">
+                {{ m.marks|int }}
+              </td>
+              <td style="color:var(--gray)">100</td>
+              <td style="min-width:110px">
+                <div class="prog-wrap"><div class="prog {{ sc }}" style="width:{{ m.marks }}%"></div></div>
+              </td>
+              <td><span class="badge {{ sc }}">{{ sl }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr style="background:var(--off-white)">
+              <td colspan="2" style="padding:1rem 1.2rem;font-weight:800;color:var(--navy)">Summary</td>
+              <td style="padding:1rem 1.2rem;font-size:1.15rem;font-weight:800;color:var(--navy)">{{ total }}</td>
+              <td style="padding:1rem 1.2rem;color:var(--gray)">{{ marks|length * 100 }}</td>
+              <td style="padding:1rem 1.2rem">
+                <div class="prog-wrap"><div class="prog {{ status_cls }}" style="width:{{ avg }}%"></div></div>
+              </td>
+              <td style="padding:1rem 1.2rem"><span class="badge {{ status_cls }}">{{ status }}</span></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div style="display:flex;flex-direction:column;gap:1.5rem">
+    <!-- HORIZONTAL BAR CHART -->
+    <div class="chart-card">
+      <div class="chart-title">Marks Breakdown</div>
+      <div class="chart-wrap" style="height:280px"><canvas id="hbarChart"></canvas></div>
+    </div>
+
+    <!-- SUMMARY CARD -->
+    <div class="kpi-grid" style="grid-template-columns:1fr 1fr">
+      <div class="kpi navy" style="padding:1rem"><div class="kpi-stripe"></div>
+        <div class="kpi-val">{{ marks|length }}</div><div class="kpi-lbl">Subjects</div>
+      </div>
+      <div class="kpi gold" style="padding:1rem"><div class="kpi-stripe"></div>
+        <div class="kpi-val">{{ total }}</div><div class="kpi-lbl">Total</div>
+      </div>
+      <div class="kpi {{ 'safe' if status=='Safe' else ('avg' if status=='Average' else 'risk') }}" style="padding:1rem;grid-column:1/-1">
+        <div class="kpi-stripe"></div>
+        <div class="kpi-val">{{ avg }}%</div>
+        <div class="kpi-lbl">Average · {{ status }}</div>
+      </div>
+    </div>
+
+    <!-- INSIGHT -->
+    <div class="table-card" style="border-top:4px solid {{ 'var(--safe)' if status=='Safe' else ('var(--average)' if status=='Average' else 'var(--risk)') }}">
+      <div class="table-hdr"><h3>Insight</h3></div>
+      <div style="padding:1.25rem;font-size:.87rem;color:var(--text-soft);line-height:1.75">
+        {% if status=='Safe' %}
+          🎉 <strong>Outstanding!</strong> {{ stu.name }} maintains excellent academic performance (≥80%). Recommended for merit recognition.
+        {% elif status=='Average' %}
+          📈 <strong>On Track.</strong> {{ stu.name }} is performing adequately. Focused effort on lower-scoring subjects can push them into the Safe category.
+        {% else %}
+          ⚠️ <strong>Immediate Attention Needed.</strong> {{ stu.name }} scores below 40% average. Recommend remedial classes and faculty counseling session.
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const subjects = {{ marks|map(attribute='subject')|list|tojson }};
+const markVals  = {{ marks|map(attribute='marks')|list|tojson }};
+const colors    = markVals.map(v=>v>=80?'#059669':v>=40?'#d97706':'#dc2626');
+
+new Chart(document.getElementById('hbarChart'),{
+  type:'bar',
+  data:{labels:subjects,datasets:[{label:'Marks',data:markVals,
+    backgroundColor:colors,borderRadius:8,borderSkipped:false}]},
+  options:{
+    indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    scales:{
+      x:{beginAtZero:true,max:100,grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{size:10}}},
+      y:{grid:{display:false},ticks:{font:{size:10}}}
+    },
+    plugins:{legend:{display:false}}
+  }
+});
+</script>
+{% endblock %}

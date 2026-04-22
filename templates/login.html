@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Login — KRMU SPMS</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="login-wrap">
+
+  <!-- LEFT PANEL -->
+  <div class="login-left">
+    <div class="login-logo-wrap">
+      {% if logo_exists %}
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="KRMU Logo">
+      {% else %}KR{% endif %}
+    </div>
+    <h1>K.R. Mangalam<br>University</h1>
+    <p class="sub">Student Performance Management System — Academic Intelligence Platform</p>
+    <span class="login-est">Gurugram, Haryana · Estd. 2013</span>
+
+    <div style="margin-top:2.5rem;display:flex;flex-direction:column;gap:.85rem;width:100%;max-width:300px;text-align:left;">
+      {% for feat in ['📊 Real-time Performance Analytics','🎓 Multi-Role Access Control','📈 Class-wise Comparisons','⚠️ At-Risk Student Alerts','🏆 Top Performer Rankings'] %}
+      <div style="display:flex;align-items:center;gap:10px;padding:.7rem 1.1rem;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:10px;">
+        <span style="font-size:.88rem;color:rgba(255,255,255,.75);">{{ feat }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="login-right">
+    <div class="login-right-hdr">
+      <h2>Welcome Back</h2>
+      <p>Sign in with your university credentials</p>
+    </div>
+
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat,msg in msgs %}
+        <div class="login-error">⚠ {{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+      <div class="form-grp">
+        <label>Username</label>
+        <input type="text" name="username" placeholder="Enter username"
+               value="{{ request.form.get('username','') }}" required autocomplete="username">
+      </div>
+      <div class="form-grp">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Enter password" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn-login">Sign In →</button>
+    </form>
+
+    <div class="quick-login">
+      <p>Quick Access — Click to fill credentials</p>
+      <div class="q-chips">
+        <div class="q-chip" onclick="fill('dean@krmu','dean123')">🏛 Dean</div>
+        <div class="q-chip" onclick="fill('coord01','coord123')">🗂 Coordinator</div>
+        <div class="q-chip" onclick="fill('fac_ds','fac123')">👩‍🏫 Faculty DS</div>
+        <div class="q-chip" onclick="fill('fac_ai','fac456')">👨‍🏫 Faculty AI</div>
+        <div class="q-chip" onclick="fill('fac_ux','fac789')">🎨 Faculty UX</div>
+        <div class="q-chip" onclick="fill('fac_cs','fac321')">🔐 Faculty CySec</div>
+        <div class="q-chip" onclick="fill('fac_cc','fac654')">☁️ Faculty Cloud</div>
+        <div class="q-chip" onclick="fill('s001','stu123')">🎓 Student</div>
+      </div>
+      <p style="margin-top:.6rem;font-size:.68rem;color:#bbb;font-weight:400">
+        Students: s001–s150 / password: stu123
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+function fill(u,p){
+  document.querySelector('input[name=username]').value=u;
+  document.querySelector('input[name=password]').value=p;
+}
+</script>
+</body>
+</html>
